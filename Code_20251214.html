@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 粒子圣诞树</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.11.4/dist/gsap.min.js"></script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+            }
+        }
+    </style>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #0a0a10;
+        }
+        #container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .info {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            color: white;
+            font-family: 'Arial', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <h1 class="text-2xl font-bold text-shadow">MERRY CHRISTMAS</h1>
+        <p class="mt-2 text-sm">点击屏幕可切换粒子效果</p>
+    </div>
+    <div id="container"></div>
+
+    <script>
+        // 初始化场景、相机、渲染器
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('container').appendChild(renderer.domElement);
+
+        // 粒子材质
+        const particleMaterial = new THREE.PointsMaterial({
+            size: 0.1,
+            color: 0xffffcc,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        // 生成圣诞树粒子
+        let particles = [];
+        let particleGeometry = new THREE.BufferGeometry();
+        let positions = new Float32Array(3000 * 3); // 3000 个粒子，每个粒子3个坐标值
+
+        // 构建圣诞树形状的粒子位置
+        function createChristmasTree() {
+            let index = 0;
+            const centerX = 0;
+            const centerY = -3;
+            const centerZ = 0;
+            const layers = 10; // 圣诞树的层数
+            const particlesPerLayer = 300; // 每层粒子数
+
+            for (let layer = 0; layer < layers; layer++) {
+                const radius = layer * 0.5; // 每层半径
+                const y = centerY + layer * 0.8; // 每层的y坐标
+                for (let i = 0; i < particlesPerLayer; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const r = radius * Math.sqrt(Math.random());
+                    const x = centerX + r * Math.cos(angle);
+                    const z = centerZ + r * Math.sin(angle);
+                    positions[index++] = x;
+                    positions[index++] = y;
+                    positions[index++] = z;
+                }
+            }
+
+            // 树顶星
+            positions[index++] = 0;
+            positions[index++] = centerY + layers * 0.8 + 0.5;
+            positions[index++] = 0;
+
+            particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            particles = new THREE.Points(particleGeometry, particleMaterial);
+            scene.add(particles);
+        }
+
+        createChristmasTree();
+
+        // 相机位置
+        camera.position.z = 10;
+
+        // 动画函数
+        function animate() {
+            requestAnimationFrame(animate);
+            if (particles) {
+                particles.rotation.y += 0.002;
+            }
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 窗口大小调整
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // 点击切换效果
+        let isExploded = false;
+        let originalPositions = null;
+        document.addEventListener('click', () => {
+            if (!isExploded) {
+                // 保存原始位置
+                originalPositions = positions.slice();
+                // 粒子爆炸效果
+                for (let i = 0; i < positions.length; i += 3) {
+                    const x = positions[i] + (Math.random() - 0.5) * 5;
+                    const y = positions[i + 1] + (Math.random() - 0.5) * 5;
+                    const z = positions[i + 2] + (Math.random() - 0.5) * 5;
+                    positions[i] = x;
+                    positions[i + 1] = y;
+                    positions[i + 2] = z;
+                }
+                particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                isExploded = true;
+            } else {
+                // 粒子回归
+                positions = originalPositions.slice();
+                particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                isExploded = false;
+            }
+        });
+    </script>
+</body>
+</html>
